@@ -111,23 +111,32 @@ const{error,count}=await db.from('attempts').delete({count:'exact'}).eq('id',a.i
 b.append(h('b','',a.profiles.full_name||'(નામ નથી)'),h('p','m',a.profiles.email+' · '+(a.profiles.mobile||'મોબાઇલ નથી')),h('p','',`ક્વિઝ ${gu(a.quiz)} · ${a.topic}`),h('p','',a.finished_at?`સ્કોર: ${gu(a.score)} / ૧૦`:'અધૂરી'),h('p','m',new Date(a.started_at).toLocaleString('gu-IN')),...(a.deleted_at?[h('p','tag','વિદ્યાર્થીએ delete કરી retake માટે ખોલ્યું')]:[]),del);list.append(b)})};
 find.oninput=draw;draw()}
 // admin: રોજની ક્વિઝ મૂકવી
-function parseQuiz(text){const items=[],errors=[];
-text.split('\n').map(l=>l.trim()).filter(Boolean).forEach((l,n)=>{const p=l.split('|').map(x=>x.trim());
+function csvRows(t){const rows=[];let row=[],v='',q=false;
+const sep=(t.split('\n')[0].match(/\t/))?'\t':',';
+for(let i=0;i<t.length;i++){const c=t[i];
+if(q){if(c=='"'){if(t[i+1]=='"'){v+='"';i++}else q=false}else v+=c}
+else if(c=='"'&&!v.trim()){q=true;v=''}else if(c==sep){row.push(v);v=''}else if(c=='\n'){row.push(v);rows.push(row);row=[];v=''}else if(c!='\r')v+=c}
+row.push(v);rows.push(row);return rows.map(r=>r.map(x=>x.trim())).filter(r=>r.some(Boolean))}
+function parseQuiz(text){const items=[],errors=[];text=text.replace(/^﻿/,'').trim();
+if(text.includes('�'))errors.push('ફાઇલના અક્ષર બગડેલા છે. CSV ને "CSV UTF-8" તરીકે Save કરો.');
+let rows=text.split('\n')[0].includes('|')?text.split('\n').filter(l=>l.trim()).map(l=>l.split('|').map(x=>x.trim())):csvRows(text);
+if(rows[0]&&/^(question|પ્રશ્ન)$/i.test(rows[0][0]))rows=rows.slice(1);
+rows.forEach((p,n)=>{
 const key=(p[5]||'').toUpperCase(),ans=['A','B','C','D'].indexOf(key)>=0?'ABCD'.indexOf(key):['ક','ખ','ગ','ઘ'].indexOf(key)>=0?'કખગઘ'.indexOf(key):/^[1-4]$/.test(key)?key-1:-1;
-if(p.length<6||p.slice(0,5).some(x=>!x))errors.push(`લીટી ${gu(n+1)}: પ્રશ્ન, ૪ વિકલ્પ અને જવાબ | થી અલગ લખો`);
+if(p.length<6||p.slice(0,5).some(x=>!x))errors.push(`પ્રશ્ન ${gu(n+1)}: પ્રશ્ન, ૪ વિકલ્પ અને સાચો જવાબ જોઈએ`);
 else if(ans<0)errors.push(`લીટી ${gu(n+1)}: જવાબમાં A, B, C કે D લખો`);
 else if(new Set(p.slice(1,5)).size<4)errors.push(`લીટી ${gu(n+1)}: બે વિકલ્પ સરખા છે`);
-else items.push({q:p[0].replace(/^[0-9૦-૯]+[.)]\s+/,''),a:p[1],b:p[2],c:p[3],d:p[4],ans,s:p.slice(6).join(' | ')||'સાચો જવાબ: '+p[1+ans]})});
+else items.push({q:p[0].replace(/^[0-9૦-૯]+[.)]\s+/,''),a:p[1],b:p[2],c:p[3],d:p[4],ans,s:p.slice(6).filter(Boolean).join(', ')||'સાચો જવાબ: '+p[1+ans]})});
 if(!errors.length&&items.length!=10)errors.push(`બરાબર ૧૦ પ્રશ્ન જોઈએ. હાલ ${gu(items.length)} છે.`);return{items,errors}}
 function upload(){app.textContent='';const topic=h('input','box'),file=h('input','box'),text=h('textarea','box'),out=h('div','box');
-topic.placeholder='વિષયનું નામ';topic.maxLength=120;file.type='file';file.accept='.txt,.csv,text/plain';
+topic.placeholder='વિષયનું નામ';topic.maxLength=120;file.type='file';file.accept='.csv,.txt,text/csv,text/plain';
 text.rows=12;text.placeholder='દરેક લીટીમાં એક પ્રશ્ન:\nપ્રશ્ન | વિકલ્પ A | વિકલ્પ B | વિકલ્પ C | વિકલ્પ D | સાચો (A-D) | સમજૂતી';
 file.onchange=async()=>{if(file.files[0])text.value=await file.files[0].text()};
 const pub=h('button','p','ક્વિઝ Publish કરો',async()=>{const{items,errors}=parseQuiz(text.value);if(!topic.value.trim())errors.unshift('વિષયનું નામ લખો');
 out.textContent='';if(errors.length){errors.forEach(e=>out.append(h('p','',e)));return}
 pub.disabled=true;out.append(h('p','','મૂકી રહ્યા છીએ…'));const{data,error}=await db.rpc('publish_quiz',{p_topic:topic.value.trim(),p_items:items});pub.disabled=false;
 if(error){out.textContent='ન થઈ શક્યું: '+error.message;return}text.value=topic.value=file.value='';await refresh();upload();say(`ક્વિઝ ${gu(data)} મૂકાઈ ગઈ ✓`)});
-add(h('button','','← હોમ',home),h('h2','','નવી ક્વિઝ મૂકો'),topic,h('p','m','ફાઇલ પસંદ કરો અથવા નીચે પેસ્ટ કરો'),file,text,pub,out,h('h2','','મૂકેલી રોજની ક્વિઝ'));
+add(h('button','','← હોમ',home),h('h2','','નવી ક્વિઝ મૂકો'),topic,h('p','m','CSV ફાઇલ પસંદ કરો અથવા નીચે પેસ્ટ કરો. કૉલમ: question, A, B, C, D, answer, explanation'),file,text,pub,out,h('h2','','મૂકેલી રોજની ક્વિઝ'));
 N.forEach(q=>{const b=h('div','box'),del=h('button','','Delete',async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='ખરેખર delete? ફરી દબાવો';del.className='no';return}
 const{error}=await db.rpc('delete_quiz',{p_quiz:q.no});if(error)return say('Delete ન થયું.');await refresh();upload()});b.append(h('b','',`ક્વિઝ ${gu(q.no)} · ${q.t}`),h('p','m',q.date),del);add(b)})}
 function leave(){z=null;if(location.hash=='#quiz')history.back();home();scrollTo(0,0)}
