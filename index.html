@@ -119,7 +119,10 @@ x.o.forEach((o,j)=>{const b=h('button','',L[j]+'. '+o,()=>{A[i]=j;const y=scroll
 if(done){b.disabled=true;if(j==x.a){b.className='ok';b.textContent+=' ✓'}else if(j==A[i]){b.className='no';b.textContent+=' ✗'}}add(b)});
 if(done){const s=h('div','box');s.setAttribute('role','status');s.append(h('b','',A[i]==x.a?'સાચો જવાબ!':'ખોટો જવાબ'),h('p','','સમજૂતી: '+x.s));add(s)}
 const n=h('div','nav'),pv=h('button','','← અગાઉનો',()=>{i--;ask()});pv.disabled=i==0;
-n.append(pv,h('button','p',i<9?'આગળ →':'પરિણામ જુઓ',()=>{if(i<9){i++;ask()}else end()}));add(n)}
+n.append(pv,h('button','p',i<9?'આગળ →':'Submit',()=>{if(i<9){i++;ask()}else confirmSubmit()}));add(n)}
+function confirmSubmit(){dlg.textContent='';const done=z.q.filter((x,j)=>A[j]!=null).length,n=h('div','nav');
+n.append(h('button','','ના, પાછા જાઓ',()=>dlg.close('go')),h('button','p','હા, Submit',()=>{dlg.close('go');end()}));
+dlg.append(h('h2','','ક્વિઝ Submit કરવી છે?'),h('p','',`જવાબ આપ્યા: ${gu(done)} / ૧૦`),h('p','',done<10?`બાકી: ${gu(10-done)} પ્રશ્ન. Submit પછી જવાબ બદલી શકાશે નહીં.`:'Submit પછી પરિણામ સાચવાશે.'),n);if(!dlg.open)dlg.showModal()}
 function end(){z.over=true;const n=z.q.filter((x,j)=>A[j]==x.a).length;
 const ans=z.q.map((x,j)=>A[j]??-1);ANS[z.k]=ans;Q.push({id:z.id,uid:z.uid,score:n,ans});put('mbp2',Q);S[z.k]=n;show(n);
 note=h('p','m','પરિણામ મોકલાઈ રહ્યું છે…');app.querySelector('h1').after(note);flush()}
