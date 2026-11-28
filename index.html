@@ -26,10 +26,18 @@ button:focus-visible{outline:3px solid var(--acc)}button:disabled{cursor:default
 dialog{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-radius:16px;padding:20px;max-width:300px}dialog::backdrop{background:#0009}dialog p{margin-block:8px 16px}
 .row{display:flex;justify-content:space-between;gap:8px;align-items:center}
 </style>
-<style>body{margin:0}input.box{width:100%;box-sizing:border-box;margin-block:4px;font:inherit;color:var(--fg)}</style>
+<style>body{margin:0}input.box{width:100%;box-sizing:border-box;margin-block:4px;font:inherit;color:var(--fg)}footer{max-width:560px;margin:auto;padding:16px;text-align:center}footer div{display:flex;gap:10px;margin-top:8px}footer a{flex:1;padding:12px;border-radius:12px;color:#fff;font-weight:700;text-decoration:none}.wa{background:#0b7a3b}.tg{background:#1673a8}.row h2{min-width:0;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <main id="app">લોડ થાય છે…</main>
+<footer>
+<b>Problem?</b>
+<div>
+<a class="wa" href="https://wa.me/919925858057" target="_blank" rel="noopener">WhatsApp</a>
+<a class="tg" href="https://t.me/+919925858057" target="_blank" rel="noopener">Telegram</a>
+</div>
+</footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Supabase > Project Settings > API માંથી આ બે કિંમત મૂકો. service_role / secret key ક્યારેય અહીં ન મૂકવી.
@@ -46,7 +54,7 @@ function home(){z=null;app.textContent='';if(!user)return login();
 if(!D.length){add(h('p','box','પ્રશ્નો લોડ ન થયા. Supabase માં questions ટેબલ ભરેલું છે કે નહીં અને ઇન્ટરનેટ તપાસો.'),h('button','p','ફરી પ્રયાસ કરો',async()=>{await refresh();home()}),h('button','','લોગઆઉટ',()=>db.auth.signOut()));return}const keys=Object.keys(S);
 add(h('h1','','મહિલા-બાળ ક્વિઝ'),h('p','m','૫૦ ક્વિઝ · ૫૦૦ MCQ · તમારી નોંધ આધારિત'));
 add(h('p','m',`પૂરી કરેલી ક્વિઝ: ${gu(keys.length)} / ૫૦`),bar(keys.length/50));
-const r=h('div','row');r.append(h('span','m',user.user_metadata.full_name||user.email),h('button','','લોગઆઉટ',()=>db.auth.signOut()));add(r);
+const r=h('div','row');r.append(h('h2','','નમસ્તે, '+(user.user_metadata.full_name||user.email)),h('button','','લોગઆઉટ',()=>db.auth.signOut()));add(r);
 if(isAdmin)add(h('button','p','Admin: બધાં પરિણામ',admin));
 add(h('p','m','તમારું નામ, email, મોબાઇલ અને સ્કોર admin ને દેખાશે. ફરી આપવા માટે જૂનું પરિણામ delete કરવું પડશે.'));
 const t=h('div','tabs');D.forEach((_,p)=>t.append(h('button',p==P?'on':'','Part '+(p+1),()=>{P=p;home()})));add(t);
@@ -115,7 +123,7 @@ const ans=z.q.map((x,j)=>A[j]??-1);ANS[z.k]=ans;Q.push({id:z.id,uid:z.uid,score:
 note=h('p','m','પરિણામ મોકલાઈ રહ્યું છે…');app.querySelector('h1').after(note);flush()}
 function view(k,no,q){z={k,no,q:q.q,set:q,over:true};A=ANS[k].map(v=>v<0?undefined:v);show(z.q.filter((x,j)=>A[j]==x.a).length)}
 function show(n){app.textContent='';scrollTo(0,0);
-add(h('h1','',`ક્વિઝ ${gu(z.no)}: ${gu(n)} / ૧૦`),h('p','tag',z.set.t),bar(n/10));
+add(h('h1','',`ક્વિઝ ${gu(z.no)}: ${gu(n)} / ૧૦`),h('p','tag',z.set.t),h('p','','વિદ્યાર્થી: '+(user.user_metadata.full_name||user.email)),bar(n/10));
 const all=D.flatMap((p,a)=>p.map((q,b)=>[a,b,q])),nx=all[z.no];
 if(nx)add(h('button','p','આગળની ક્વિઝ →',()=>{P=nx[0];start(nx[0]+'-'+nx[1],z.no+1,nx[2])}));
 add(h('button','','Delete કરીને Retake',()=>retake(z.k,z.no,z.set)),h('button','','હોમ પર જાઓ',leave),h('h2','','બધા જવાબ અને સમજૂતી'));
