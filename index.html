@@ -55,10 +55,10 @@ let off=D.slice(0,P).reduce((a,b)=>a+b.length,0);const g=h('div','grid');
 D[P].forEach((q,n)=>{const k=P+'-'+n,b=h('button',k in S?'done':'','ક્વિઝ '+gu(off+n+1),()=>start(k,off+n+1,q));b.append(h('small','tag',q.t),h('small','',k in S?`✓ ${gu(S[k])}/૧૦`:'૧૦ MCQ'));g.append(b)});add(g)}
 function get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-let Q=get('mbp2',[]),busy=false,note,user=null,isAdmin=false,db=null,starting=false;
+let ANS={},Q=get('mbp2',[]),busy=false,note,user=null,isAdmin=false,db=null,starting=false;
 function status(){if(note)note.textContent=Q.some(x=>x.uid==user?.id)?'પરિણામ હજી સાચવાયું નથી. ઇન્ટરનેટ આવતાં ફરી પ્રયાસ થશે.':'પરિણામ સાચવાઈ ગયું ✓'}
 async function flush(){if(busy||!user)return;busy=true;
-for(const x of Q.filter(x=>x.uid==user.id)){const{error}=await db.rpc('finish_quiz',{p_id:x.id,p_score:x.score});if(error)break;Q.splice(Q.indexOf(x),1);put('mbp2',Q)}
+for(const x of Q.filter(x=>x.uid==user.id)){const{error}=await db.rpc('finish_quiz2',{p_id:x.id,p_score:x.score,p_answers:x.ans});if(error)break;Q.splice(Q.indexOf(x),1);put('mbp2',Q)}
 busy=false;status()}
 addEventListener('online',flush);
 function say(t,wait){dlg.textContent='';dlg.append(h('p','',t));if(!wait)dlg.append(h('button','p','બરાબર',()=>dlg.close('go')));if(!dlg.open)dlg.showModal()}
@@ -66,15 +66,15 @@ const quizList=()=>D.flatMap((p,a)=>p.map((q,b)=>a+'-'+b));
 async function loadQuestions(){if(D.length)return;
 const{data,error}=await db.from('questions').select('*').order('quiz').order('pos').range(0,999);if(error||!data.length)return;
 const out=[];let n=0,s;for(const r of data){if(r.quiz!==n){n=r.quiz;s={t:r.topic,q:[]};(out[r.part-1]??=[]).push(s)}s.q.push({q:r.question,o:[r.a,r.b,r.c,r.d],a:r.answer,s:r.explanation})}D=out}
-async function refresh(){await loadQuestions();const{data,error}=await db.from('attempts').select('quiz,score').eq('user_id',user.id).is('deleted_at',null);if(error)return say('માહિતી લાવી શકાઈ નહીં. ઇન્ટરનેટ તપાસો.');
-const k=quizList();S={};data.forEach(a=>S[k[a.quiz-1]]=a.score??'–');const x=await db.rpc('is_admin');isAdmin=x.data===true}
+async function refresh(){await loadQuestions();const{data,error}=await db.from('attempts').select('quiz,score,answers').eq('user_id',user.id).is('deleted_at',null);if(error)return say('માહિતી લાવી શકાઈ નહીં. ઇન્ટરનેટ તપાસો.');
+const k=quizList();S={};ANS={};data.forEach(a=>{S[k[a.quiz-1]]=a.score??'–';if(a.answers)ANS[k[a.quiz-1]]=a.answers});const x=await db.rpc('is_admin');isAdmin=x.data===true}
 async function start(k,no,q){if(starting)return;starting=true;say('તપાસી રહ્યા છીએ…',true);
 await flush();const{data,error}=await db.rpc('start_quiz',{p_quiz:no,p_topic:q.t});starting=false;dlg.close('go');
 if(error)return say('જોડાણ થઈ શક્યું નહીં. ફરી પ્રયાસ કરો.');
 if(!data)return retake(k,no,q);
 S[k]='–';z={k,no,q:q.q,set:q,id:data,uid:user.id};i=0;A=[];if(location.hash!='#quiz')location.hash='quiz';ask()}
-function retake(k,no,q){dlg.textContent='';const n=h('div','nav'),yes=h('button','p','Delete કરીને Retake',async()=>{yes.disabled=true;const{error}=await db.rpc('retake_quiz',{p_quiz:no});if(error)return say('Delete ન થયું. ફરી પ્રયાસ કરો.');dlg.close('go');delete S[k];start(k,no,q)});
-n.append(h('button','','રદ કરો',()=>dlg.close('go')),yes);dlg.append(h('h2','','આ ક્વિઝ તમે આપી ચૂક્યા છો'),h('p','',(typeof S[k]=='number'?'તમારો સ્કોર: '+gu(S[k])+' / ૧૦. ':'')+'ફરી આપવાથી આ પરિણામ તમારી યાદીમાંથી delete થશે.'),n);if(!dlg.open)dlg.showModal()}
+function retake(k,no,q){dlg.textContent='';const n=h('div','nav'),yes=h('button','p','Delete કરીને Retake',async()=>{yes.disabled=true;const{error}=await db.rpc('retake_quiz',{p_quiz:no});if(error)return say('Delete ન થયું. ફરી પ્રયાસ કરો.');dlg.close('go');delete S[k];delete ANS[k];start(k,no,q)});
+n.append(h('button','','રદ કરો',()=>dlg.close('go')),yes);const see=ANS[k]?h('button','p','પરિણામ અને જવાબ જુઓ',()=>{dlg.close('go');view(k,no,q)}):null;if(see)see.style.width='100%';dlg.append(h('h2','','આ ક્વિઝ તમે આપી ચૂક્યા છો'),h('p','',(typeof S[k]=='number'?'તમારો સ્કોર: '+gu(S[k])+' / ૧૦. ':'')+'ફરી આપવાથી આ પરિણામ તમારી યાદીમાંથી delete થશે.'),...(see?[see]:[]),n);if(!dlg.open)dlg.showModal()}
 function login(signup){app.textContent='';
 const f=h('form','box'),mk=(id,type,label,auto)=>{const e=h('input','box');e.id=id;e.type=type;e.placeholder=label;e.required=true;e.autocomplete=auto;e.setAttribute('aria-label',label);f.append(e);return e};
 const nm=signup?mk('nm','text','તમારું પૂરું નામ','name'):null,em=mk('em','email','Email','email'),pw=mk('pw','password','Password (ઓછામાં ઓછા ૬ અક્ષર)',signup?'new-password':'current-password');pw.minLength=6;
@@ -110,10 +110,12 @@ if(done){b.disabled=true;if(j==x.a){b.className='ok';b.textContent+=' ✓'}else 
 if(done){const s=h('div','box');s.setAttribute('role','status');s.append(h('b','',A[i]==x.a?'સાચો જવાબ!':'ખોટો જવાબ'),h('p','','સમજૂતી: '+x.s));add(s)}
 const n=h('div','nav'),pv=h('button','','← અગાઉનો',()=>{i--;ask()});pv.disabled=i==0;
 n.append(pv,h('button','p',i<9?'આગળ →':'પરિણામ જુઓ',()=>{if(i<9){i++;ask()}else end()}));add(n)}
-function end(){app.textContent='';scrollTo(0,0);z.over=true;const n=z.q.filter((x,j)=>A[j]==x.a).length;
+function end(){z.over=true;const n=z.q.filter((x,j)=>A[j]==x.a).length;
+const ans=z.q.map((x,j)=>A[j]??-1);ANS[z.k]=ans;Q.push({id:z.id,uid:z.uid,score:n,ans});put('mbp2',Q);S[z.k]=n;show(n);
+note=h('p','m','પરિણામ મોકલાઈ રહ્યું છે…');app.querySelector('h1').after(note);flush()}
+function view(k,no,q){z={k,no,q:q.q,set:q,over:true};A=ANS[k].map(v=>v<0?undefined:v);show(z.q.filter((x,j)=>A[j]==x.a).length)}
+function show(n){app.textContent='';scrollTo(0,0);
 add(h('h1','',`ક્વિઝ ${gu(z.no)}: ${gu(n)} / ૧૦`),h('p','tag',z.set.t),bar(n/10));
-Q.push({id:z.id,uid:z.uid,score:n});put('mbp2',Q);S[z.k]=n;
-note=h('p','m','પરિણામ મોકલાઈ રહ્યું છે…');add(note);flush();
 const all=D.flatMap((p,a)=>p.map((q,b)=>[a,b,q])),nx=all[z.no];
 if(nx)add(h('button','p','આગળની ક્વિઝ →',()=>{P=nx[0];start(nx[0]+'-'+nx[1],z.no+1,nx[2])}));
 add(h('button','','Delete કરીને Retake',()=>retake(z.k,z.no,z.set)),h('button','','હોમ પર જાઓ',leave),h('h2','','બધા જવાબ અને સમજૂતી'));
