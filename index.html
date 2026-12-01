@@ -29,6 +29,7 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-
 <style>body{margin:0}textarea.box{width:100%;box-sizing:border-box;font:inherit;color:var(--fg);resize:vertical}input.box{width:100%;box-sizing:border-box;margin-block:4px;font:inherit;color:var(--fg)}footer{max-width:560px;margin:auto;padding:16px;text-align:center}footer div{display:flex;gap:10px;margin-top:8px}footer a{flex:1;padding:12px;border-radius:12px;color:#fff;font-weight:700;text-decoration:none}.wa{background:#0b7a3b}.tg{background:#1673a8}.row h2{min-width:0;overflow-wrap:anywhere}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}.ring{width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--ln) 0);display:grid;place-items:center}.ring span{width:72px;height:72px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
 button.day{color:#fff;border-color:transparent;display:flex;flex-direction:column;gap:8px}button.day .bar{background:#ffffff45}button.day .bar i{background:#fff}
+.grid button.part{border:2px dashed #c27c0e}
 </style>
 </head>
 <body>
@@ -77,7 +78,7 @@ add(h('button','','← હોમ',()=>go(null)),h('h2','','તારીખ પ�
 days.forEach((l,d)=>{const n=done(l),f=n/l.length,b=h('button','day',null,()=>go(d));b.style.background=`hsl(${Math.round(f*120)} 70% 28%)`;
 const top=h('div','row');top.append(h('b','',d),h('span','',n==l.length?'✓ પૂરી':`${gu(n)} / ${gu(l.length)} પૂરી`));const line=bar(f);b.append(top,line);add(b)})}
 const all=()=>[...D.flat(),...N];
-function tile(q,label){const k=q.no,b=h('button',k in S?'done':'',label,()=>start(k,q.no,q));b.append(h('small','tag',q.t),h('small','',k in S?(typeof S[k]=='number'?`✓ ${gu(S[k])}/૧૦`:'અધૂરી'):'૧૦ MCQ'));return b}
+function tile(q,label){const k=q.no,b=h('button',typeof S[k]=='number'?'done':k in S?'part':'',label,()=>start(k,q.no,q));b.append(h('small','tag',q.t),h('small','',k in S?(typeof S[k]=='number'?`✓ ${gu(S[k])}/૧૦`:'⚠ અધૂરી (Submit બાકી)'):'૧૦ MCQ'));return b}
 function get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let ANS={},Q=get('mbp2',[]),busy=false,note,user=null,isAdmin=false,db=null,starting=false;
@@ -98,7 +99,7 @@ if(error)return say('જોડાણ થઈ શક્યું નહીં. ફ
 if(!data)return retake(k,no,q);
 S[k]='–';z={k,no,q:q.q,set:q,id:data,uid:user.id};i=0;A=[];if(location.hash!='#quiz')location.hash='quiz';ask()}
 function retake(k,no,q){dlg.textContent='';const n=h('div','nav'),yes=h('button','p','Delete કરીને Retake',async()=>{yes.disabled=true;const{error}=await db.rpc('retake_quiz',{p_quiz:no});if(error)return say('Delete ન થયું. ફરી પ્રયાસ કરો.');dlg.close('go');delete S[k];delete ANS[k];start(k,no,q)});
-n.append(h('button','','રદ કરો',()=>dlg.close('go')),yes);const see=ANS[k]?h('button','p','પરિણામ અને જવાબ જુઓ',()=>{dlg.close('go');view(k,no,q)}):null;if(see)see.style.width='100%';dlg.append(h('h2','','આ ક્વિઝ તમે આપી ચૂક્યા છો'),h('p','',(typeof S[k]=='number'?'તમારો સ્કોર: '+gu(S[k])+' / ૧૦. ':'')+'ફરી આપવાથી આ પરિણામ તમારી યાદીમાંથી delete થશે.'),...(see?[see]:[]),n);if(!dlg.open)dlg.showModal()}
+n.append(h('button','','રદ કરો',()=>dlg.close('go')),yes);const see=ANS[k]?h('button','p','પરિણામ અને જવાબ જુઓ',()=>{dlg.close('go');view(k,no,q)}):null;if(see)see.style.width='100%';dlg.append(h('h2','',typeof S[k]=='number'?'આ ક્વિઝ તમે આપી ચૂક્યા છો':'આ ક્વિઝ અધૂરી રહી છે (Submit થઈ નથી)'),h('p','',(typeof S[k]=='number'?'તમારો સ્કોર: '+gu(S[k])+' / ૧૦. ':'')+'ફરી આપવાથી આ પરિણામ તમારી યાદીમાંથી delete થશે.'),...(see?[see]:[]),n);if(!dlg.open)dlg.showModal()}
 function login(signup){app.textContent='';
 const f=h('form','box'),mk=(id,type,label,auto)=>{const e=h('input','box');e.id=id;e.type=type;e.placeholder=label;e.required=true;e.autocomplete=auto;e.setAttribute('aria-label',label);f.append(e);return e};
 const nm=signup?mk('nm','text','તમારું પૂરું નામ','name'):null,em=mk('em','email','Email','email'),pw=mk('pw','password','Password (ઓછામાં ઓછા ૬ અક્ષર)',signup?'new-password':'current-password');pw.minLength=6;
@@ -180,7 +181,7 @@ z.q.forEach((x,j)=>{const b=h('div','box '+(A[j]==x.a?'ok':'no'));b.append(h('b'
 if(!SUPABASE_URL||!SUPABASE_KEY||!window.supabase){app.textContent='';add(h('p','box',window.supabase?'Setup બાકી છે: SUPABASE_URL અને SUPABASE_KEY ઉમેરો.':'લોડ ન થયું. ઇન્ટરનેટ તપાસીને પેજ ફરી ખોલો.'))}
 else{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 db.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if(ev!='INITIAL_SESSION'&&u?.id==user?.id)return;user=u;isAdmin=false;S={};z=null;if(dlg.open)dlg.close('go');
-setTimeout(async()=>{if(user){await refresh();await flush()}home()},0)})}
+setTimeout(async()=>{if(user){await flush();await refresh()}home()},0)})}
 </script>
 
 </body>
