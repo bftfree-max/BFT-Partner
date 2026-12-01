@@ -3,7 +3,7 @@
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;700&display=swap">
-<title>મહિલા-બાળ ક્વિઝ</title>
+<title>APECS Health Exams</title>
 <style>
 /* single column app: home -> quiz -> result */
 :root{--bg:#f4f6fb;--card:#fff;--fg:#17203a;--mut:#5d6780;--acc:#3b4cc0;--on:#fff;--ok:#12704a;--okb:#e2f4ea;--no:#b3261e;--nob:#fce8e6;--ln:#dde2ee}
@@ -30,6 +30,8 @@ dialog{background:var(--card);color:var(--fg);border:1px solid var(--ln);border-
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}.ring{width:96px;height:96px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--ln) 0);display:grid;place-items:center}.ring span{width:72px;height:72px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
 button.day{color:#fff;border-color:transparent;display:flex;flex-direction:column;gap:8px}button.day .bar{background:#ffffff45}button.day .bar i{background:#fff}
 .grid button.part{border:2px dashed #c27c0e}
+.box.ok{background:var(--okb);border:2px solid var(--ok)}.box.no{background:var(--nob);border:2px solid var(--no)}.box.skip{border:2px dashed var(--mut)}
+.badge{display:inline-block;font-weight:700;border-radius:20px;padding:2px 12px;background:var(--card);margin-bottom:8px}.box.ok .badge,.ans.good{color:var(--ok)}.box.no .badge,.ans.bad{color:var(--no)}.ans{font-weight:700;margin-top:6px}.box .q{font-weight:700}
 </style>
 </head>
 <body>
@@ -55,7 +57,7 @@ const add=(...e)=>app.append(...e);
 function bar(f){const b=h('div','bar'),s=h('i');s.style.width=f*100+'%';b.append(s);return b}
 function home(){z=null;app.textContent='';if(!user)return login();if(where!==null)return dayPages();
 if(!D.length&&!N.length){add(h('p','box','પ્રશ્નો લોડ ન થયા. Supabase માં questions ટેબલ ભરેલું છે કે નહીં અને ઇન્ટરનેટ તપાસો.'),h('button','p','ફરી પ્રયાસ કરો',async()=>{await refresh();home()}),h('button','','લોગઆઉટ',()=>db.auth.signOut()));return}const keys=Object.keys(S);
-add(h('h1','','મહિલા-બાળ ક્વિઝ'),h('p','m',gu(all().length)+' ક્વિઝ · '+gu(all().length*10)+' MCQ'));
+add(h('h1','','APECS Health Exams'),h('p','m',gu(all().length)+' ક્વિઝ · '+gu(all().length*10)+' MCQ'));
 if(N.length){add(h('h2','','🆕 રોજની ક્વિઝ'));const ng=h('div','grid');
 N.slice(0,4).forEach((q,n)=>{const b=tile(q,'ક્વિઝ '+gu(q.no));b.prepend(h('small','m',(n?'':'નવી · ')+q.date));ng.append(b)});add(ng);
 add(h('button','p','📅 તારીખ પ્રમાણે રોજની ક્વિઝ →',()=>go('')))}
@@ -109,7 +111,7 @@ f.onsubmit=async ev=>{ev.preventDefault();go.disabled=true;msg.textContent='ર�
 const c={email:em.value.trim(),password:pw.value};
 const{data,error}=signup?await db.auth.signUp({...c,options:{data:{full_name:nm.value.trim(),mobile:mo.value},emailRedirectTo:location.origin+location.pathname}}):await db.auth.signInWithPassword(c);
 go.disabled=false;msg.textContent=error?'ન થઈ શક્યું: '+error.message:(signup&&!data.session?'તમારા email માં આવેલી લિંકથી account confirm કરો.':'')};
-add(h('h1','','મહિલા-બાળ ક્વિઝ'),f,h('button','',signup?'પહેલેથી account છે? લોગિન કરો':'નવા છો? Account બનાવો',()=>login(!signup)))}
+add(h('h1','','APECS Health Exams'),f,h('button','',signup?'પહેલેથી account છે? લોગિન કરો':'નવા છો? Account બનાવો',()=>login(!signup)))}
 async function admin(){app.textContent='';add(h('button','','← હોમ',home),h('h2','','બધાં પરિણામ'),h('p','m','લોડ થાય છે…'));
 let rows=[];for(let f=0;;f+=1000){const{data,error}=await db.from('attempts').select('id,quiz,topic,score,started_at,finished_at,deleted_at,profiles(full_name,email,mobile)').order('started_at',{ascending:false}).order('id').range(f,f+999);
 if(error){app.lastChild.textContent='લોડ ન થયું: '+error.message;return}rows.push(...data);if(data.length<1000)break}
@@ -177,7 +179,11 @@ add(h('h1','',`ક્વિઝ ${gu(z.no)}: ${gu(n)} / ૧૦`),h('p','tag',z.se
 const li=D.flat(),at=li.indexOf(z.set),nx=at<0?null:li[at+1];
 if(nx)add(h('button','p','આગળની ક્વિઝ →',()=>{P=D.findIndex(p=>p.includes(nx));start(nx.no,nx.no,nx)}));
 add(h('button','','Delete કરીને Retake',()=>retake(z.k,z.no,z.set)),h('button','','હોમ પર જાઓ',leave),h('h2','','બધા જવાબ અને સમજૂતી'));
-z.q.forEach((x,j)=>{const b=h('div','box '+(A[j]==x.a?'ok':'no'));b.append(h('b','',gu(j+1)+'. '+x.q),h('p','','તમારો જવાબ: '+(A[j]==null?'આપ્યો નથી':x.o[A[j]])),h('p','','સાચો જવાબ: '+x.o[x.a]));if(!x.s.startsWith('સાચો'))b.append(h('p','m','સમજૂતી: '+x.s));add(b)})}
+z.q.forEach((x,j)=>{const skip=A[j]==null,right=A[j]==x.a,b=h('div','box '+(right?'ok':skip?'skip':'no'));
+b.append(h('span','badge',right?'✓ સાચો':skip?'— જવાબ આપ્યો નથી':'✗ ખોટો'),h('p','q',gu(j+1)+'. '+x.q));
+if(!right&&!skip)b.append(h('p','ans bad','✗ તમારો જવાબ: '+x.o[A[j]]));
+b.append(h('p','ans good',(right?'✓ તમારો સાચો જવાબ: ':'✓ સાચો જવાબ: ')+x.o[x.a]));
+if(!x.s.startsWith('સાચો'))b.append(h('p','m','સમજૂતી: '+x.s));add(b)})}
 if(!SUPABASE_URL||!SUPABASE_KEY||!window.supabase){app.textContent='';add(h('p','box',window.supabase?'Setup બાકી છે: SUPABASE_URL અને SUPABASE_KEY ઉમેરો.':'લોડ ન થયું. ઇન્ટરનેટ તપાસીને પેજ ફરી ખોલો.'))}
 else{db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 db.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if(ev!='INITIAL_SESSION'&&u?.id==user?.id)return;user=u;isAdmin=false;S={};z=null;if(dlg.open)dlg.close('go');
